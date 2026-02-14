@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Hellen Monica</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            filter: contrast(1.2) saturation(1.5);
+        }
+
+        #video-container {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 320px;
+            height: 240px;
+            z-index: 10;
+            border: 2px solid rgba(255, 0, 128, 0.5);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 0 20px rgba(255, 0, 128, 0.2);
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            opacity: 0.6;
+        }
+
+        /* --- UI OVERLAYS --- */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a0010, #000);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #ff69b4;
+            text-align: center;
+            transition: opacity 0.5s;
+        }
+
+        h1 {
+            font-size: 4rem;
+            text-shadow: 0 0 20px #ff0080;
+            margin-bottom: 20px;
+            font-family: 'Brush Script MT', cursive;
+        }
+
+        p {
+            font-size: 1.5rem;
+            color: #fff;
+            margin-bottom: 40px;
+        }
+
+        .btn-group {
+            position: relative;
+            width: 300px;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-yes {
+            background: #ff0080;
+            color: white;
+            box-shadow: 0 0 15px #ff0080;
+            z-index: 2;
+        }
+
+        .btn-yes:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px #ff0080;
+        }
+
+        .btn-no {
+            background: #555;
+            color: #ccc;
+            transition: all 0.1s;
+            z-index: 1;
+        }
+
+        /* TICKET GRID */
+        .ticket-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            perspective: 1000px;
+        }
+
+        .ticket {
+            width: 150px;
+            height: 200px;
+            background: linear-gradient(to bottom, #ff9a9e, #fecfef);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #d63384;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+            box-shadow: 0 5px 15px rgba(255, 0, 128, 0.3);
+            text-align: center;
+            padding: 10px;
+        }
+
+        .ticket:hover {
+            transform: rotateY(10deg) translateY(-10px);
+            background: linear-gradient(to bottom, #ff758c, #ff7eb3);
+        }
+
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .fade-in {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <audio id="bgm" loop>
+        <source
+            src="Kota%20ini%20tak%20sama%20tanpamu%20-%20nadhif%20basamalah%20%23music%20%23newmusic%20%23singer.mp3"
+            type="audio/mp3">
+    </audio>
+
+    <!-- STAGE 0: CHECK PERMISSIONS (BLOCKER) -->
+    <div id="start-screen" class="overlay" style="background: black; z-index: 200; cursor: pointer;"
+        onclick="startExperience()">
+        <h1 style="font-size: 3rem; margin-bottom: 20px;">💌</h1>
+        <p style="font-size: 1.5rem; animation: pulse 1.5s infinite;">
+            Tap to Open...<br>
+        </p>
+    </div>
+
+    <!-- STAGE 1: VALENTINE INTRO -->
+    <div id="intro-screen" class="overlay hidden">
+        <h1>Happy Valentine!</h1>
+        <p>Do you want to see your surprise, Hellen?</p>
+        <div class="btn-group">
+            <button class="btn-yes" onclick="goTickets()">YES</button>
+            <button class="btn-no" id="btn-no" onmouseover="dodgeNo()">NO</button>
+        </div>
+    </div>
+
+    <!-- STAGE 2: PICK A TICKET -->
+    <div id="ticket-screen" class="overlay hidden">
+        <h1>Pick A Mystery Card!</h1>
+        <p>Trust your intuition...</p>
+        <div class="ticket-grid">
+            <div class="ticket" onclick="pick('Mystery 1')"
+                style="background: linear-gradient(45deg, #ff9a9e, #fad0c4);"></div>
+            <div class="ticket" onclick="pick('Mystery 2')"
+                style="background: linear-gradient(45deg, #a18cd1, #fbc2eb);"></div>
+            <div class="ticket" onclick="pick('Mystery 3')"
+                style="background: linear-gradient(45deg, #fad0c4, #ffd1ff);"></div>
+            <div class="ticket" onclick="pick('Mystery 4')"
+                style="background: linear-gradient(45deg, #ffecd2, #fcb69f);"></div>
+            <div class="ticket" onclick="pick('Mystery 5')"
+                style="background: linear-gradient(45deg, #ff9a9e, #fecfef);"></div>
+            <div class="ticket" onclick="pick('Mystery 6')"
+                style="background: linear-gradient(45deg, #fbc2eb, #a6c1ee);"></div>
+        </div>
+    </div>
+
+    <!-- STAGE 3: PRE-CLAIM (RESULT) -->
+    <div id="celebration-screen" class="overlay hidden">
+        <h1 style="font-size: 3rem; text-shadow: 0 0 25px violet;">JACKPOT!</h1>
+        <p style="text-align:center; max-width:80%;">
+            Congratulations! You got the <b>MOST LUXURIOUS</b> prize:<br>
+            <span style="font-size:1.8rem; color:#ffd700; display:block; margin:15px 0;">"FREE REQUEST VIA
+                WHATSAPP"</span>
+            (Just chat me and say you have this ticket)
+        </p>
+        <button class="btn-yes" onclick="startMagicShow()">SEE THE MAGIC NOW</button>
+    </div>
+
+    <!-- STAGE 4: REMOVED (Bypassed) -->
+    <div id="wa-screen" class="overlay hidden"></div>
+
+    <!-- PERMISSION HELP MODAL (Replaces Alert) -->
+    <div id="permission-help-modal" class="overlay hidden" style="background: rgba(0,0,0,0.95); z-index: 300;">
+        <h1 style="font-size: 2rem;">⚠️ Oops! Akses Ditolak</h1>
+        <p style="max-width: 80%; line-height: 1.5;">
+            Browser memblokir kamera/suara.<br>
+            Supaya bisa jalan, tolong bantu aktifkan ya:
+        </p>
+
+        <div
+            style="text-align: left; background: #333; padding: 20px; border-radius: 10px; margin-bottom: 30px; font-size: 1rem; color: #eee;">
+            1. Klik ikon 🔒 <b>Gembok</b> di Address Bar (atas)<br>
+            2. Klik <b>Permissions / Izin</b><br>
+            3. Nyalakan <b>Sound</b> dan <b>Camera</b><br>
+            4. Klik tombol di bawah ini
+        </div>
+
+        <button class="btn-yes" onclick="location.reload()">SUDAH AKTIF, COBA LAGI</button>
+    </div>
+
+    <!-- MAIN APP (THREE JS) -->
+    <canvas id="output_canvas"></canvas>
+    <div id="video-container"><video id="webcam" autoplay playsinline></video></div>
+
+    <script>
+        // --- UI LOGIC ---
+        const bgm = document.getElementById('bgm');
+        let musicStarted = false;
+
+        // 0. Start Experience (Strict Permissions Logic)
+        async function startExperience() {
+            try {
+                // A. Request Audio
+                await bgm.play();
+                musicStarted = true;
+
+                // B. Request Camera (Strict Check)
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                // If granted, stop stream temporarily
+                stream.getTracks().forEach(track => track.stop());
+
+                // C. Transition
+                document.getElementById('start-screen').classList.add('fade-out');
+                setTimeout(() => {
+                    document.getElementById('start-screen').classList.add('hidden');
+                    document.getElementById('intro-screen').classList.remove('hidden');
+                    document.getElementById('intro-screen').classList.add('fade-in');
+                }, 500);
+
+            } catch (error) {
+                console.error("Permission failed:", error);
+
+                // SHOW CUSTOM MODAL INSTEAD OF ALERT
+                document.getElementById('permission-help-modal').classList.remove('hidden');
+                document.getElementById('permission-help-modal').style.display = 'flex';
+            }
+        }
+
+        // 1. Dodge No Button
+        let dodgeCount = 0;
+        function dodgeNo() {
+            const btnNo = document.getElementById('btn-no');
+            const btnYes = document.querySelector('.btn-yes');
+
+            if (dodgeCount >= 3) {
+                btnNo.style.position = 'absolute';
+                btnNo.style.left = btnYes.offsetLeft + 'px';
+                btnNo.style.top = btnYes.offsetTop + 'px';
+                btnNo.style.transform = 'translate(5px, 5px)';
+                btnNo.style.zIndex = '-1';
+                btnNo.style.opacity = '1';
+                btnNo.style.pointerEvents = 'none';
+            } else {
+                dodgeCount++;
+                const x = (Math.random() - 0.5) * 500;
+                const y = (Math.random() - 0.5) * 500;
+                btnNo.style.transform = `translate(${x}px, ${y}px)`;
+            }
+        }
+
+        // 2. Go to Tickets
+        function goTickets() {
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('ticket-screen').classList.remove('hidden');
+            document.getElementById('ticket-screen').style.display = 'flex';
+        }
+
+        // 3. Pick Ticket
+        function pick(choice) {
+            document.getElementById('ticket-screen').classList.add('hidden');
+            document.getElementById('celebration-screen').classList.remove('hidden');
+            document.getElementById('celebration-screen').style.display = 'flex';
+        }
+
+        // 4. Show WA Screen (REMOVED - Bypassed)
+        // function showWaScreen() { ... }
+
+        // 5. Start Magic Show (Directly from Stage 3)
+        function startMagicShow() {
+            document.getElementById('celebration-screen').classList.add('fade-out');
+            setTimeout(() => {
+                document.getElementById('celebration-screen').classList.add('hidden');
+                claimReward();
+            }, 500);
+        }
+
+        function claimReward() {
+            document.getElementById('video-container').style.opacity = 0.8;
+            document.getElementById('video-container').style.pointerEvents = 'auto';
+            window.startMagic();
+        }
+    </script>
+
+    <!-- THREE JS MODULE (Wrapped) -->
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <script type="importmap">
+      { "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+          "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+        } }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+
+        // Global hook
+        window.startMagic = async function () {
+            try {
+                await start();
+                animate();
+            } catch (e) {
+                console.error(e);
+                // Fallback if camera fail late in game
+                document.getElementById('permission-help-modal').classList.remove('hidden');
+                document.getElementById('permission-help-modal').style.display = 'flex';
+            }
+        };
+
+        const PARTICLE_COUNT = 12000;
+        const MODE_DOMAIN = 1, MODE_BEAM = 2, MODE_CLOUD = 4, MODE_LOVE = 5, MODE_FULL_LOVE = 6;
+
+        const positions = new Float32Array(PARTICLE_COUNT * 3);
+        const colors = new Float32Array(PARTICLE_COUNT * 3);
+        const currentPos = new Float32Array(PARTICLE_COUNT * 3);
+        const randomDrift = new Float32Array(PARTICLE_COUNT * 3);
+        const colorOffsets = new Float32Array(PARTICLE_COUNT);
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            currentPos[i * 3] = (Math.random() - 0.5) * 300;
+            currentPos[i * 3 + 1] = (Math.random() - 0.5) * 200;
+            currentPos[i * 3 + 2] = (Math.random() - 0.5) * 100;
+            colors[i * 3] = Math.random(); colors[i * 3 + 1] = Math.random(); colors[i * 3 + 2] = Math.random();
+            randomDrift[i * 3] = (Math.random() - 0.5) * 0.3;
+            randomDrift[i * 3 + 1] = (Math.random() - 0.5) * 0.3;
+            randomDrift[i * 3 + 2] = (Math.random() - 0.5) * 0.3;
+            colorOffsets[i] = Math.random() * Math.PI * 2;
+        }
+
+        const videoElement = document.getElementById('webcam');
+        const canvasElement = document.getElementById('output_canvas');
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x000000, 0.005);
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 55;
+        const renderer = new THREE.WebGLRenderer({ canvas: canvasElement, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        function createTexture() {
+            const c = document.createElement('canvas'); c.width = 32; c.height = 32; const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+            g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c);
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(currentPos, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const particles = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 1.0, map: createTexture(), vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+        scene.add(particles);
+
+        let textPointsSmall = [], textPointsFull = [];
+        function genText() {
+            const c = document.createElement('canvas'); c.width = 900; c.height = 500; const ctx = c.getContext('2d');
+            ctx.fillStyle = 'black'; ctx.fillRect(0, 0, 900, 500); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = 'white'; ctx.font = 'bold 80px Arial'; ctx.fillText("I LOVE YOU", 450, 250);
+            let d = ctx.getImageData(0, 0, 900, 500).data; textPointsSmall = [];
+            for (let y = 0; y < 500; y += 4)for (let x = 0; x < 900; x += 4)if (d[(y * 900 + x) * 4] > 100) textPointsSmall.push({ x: (x - 450) * 0.13, y: -(y - 250) * 0.13, z: 0 });
+
+            ctx.fillStyle = 'black'; ctx.fillRect(0, 0, 900, 500);
+            ctx.fillStyle = 'white'; ctx.font = 'bold 60px Arial'; ctx.fillText("I LOVE YOU", 450, 180); ctx.fillText("HELLEN MONICA", 450, 320);
+            d = ctx.getImageData(0, 0, 900, 500).data; textPointsFull = [];
+            for (let y = 0; y < 500; y += 3)for (let x = 0; x < 900; x += 3)if (d[(y * 900 + x) * 4] > 100) textPointsFull.push({ x: (x - 450) * 0.13, y: -(y - 250) * 0.13, z: 0 });
+        }
+        genText();
+
+        let handLandmarker, results;
+        let lastTime = -1;
+        const dist = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y, p1.z - p2.z);
+
+        async function start() {
+            const v = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
+            handLandmarker = await HandLandmarker.createFromOptions(v, {
+                baseOptions: { modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`, delegate: "CPU" },
+                runningMode: "VIDEO", numHands: 2
+            });
+            // Re-request stream (should be instant if permitted)
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            videoElement.srcObject = stream;
+            videoElement.addEventListener("loadeddata", predict);
+        }
+        async function predict() {
+            if (videoElement.currentTime !== lastTime) { lastTime = videoElement.currentTime; try { results = handLandmarker.detectForVideo(videoElement, performance.now()); } catch (e) { } }
+            requestAnimationFrame(predict);
+        }
+
+        let time = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.02;
+
+            let hands = [];
+            let combined = false;
+
+            if (results && results.landmarks) {
+                if (results.landmarks.length === 2) {
+                    const h1 = results.landmarks[0][0]; const h2 = results.landmarks[1][0];
+                    if (Math.hypot(h1.x - h2.x, h1.y - h2.y) < 0.25) combined = true;
+                }
+                hands = results.landmarks.map((l, index) => {
+                    const isOpen = (tip, mcp) => dist(l[tip], l[0]) > dist(l[mcp], l[0]) * 1.1;
+                    const openCount = [isOpen(8, 5), isOpen(12, 9), isOpen(16, 13), isOpen(20, 17)].filter(Boolean).length;
+                    const pinch = dist(l[8], l[4]) < 0.05;
+                    let mode = MODE_CLOUD;
+                    if (combined) mode = MODE_FULL_LOVE; else if (pinch) mode = MODE_LOVE; else if (openCount === 0) mode = MODE_DOMAIN; else if (isOpen(8, 5) && !isOpen(12, 9)) mode = MODE_BEAM;
+                    return { x: (0.5 - l[9].x) * 60, y: (0.5 - l[9].y) * 40, z: 0, mode: mode };
+                });
+            }
+
+            const posAttr = geometry.attributes.position.array;
+            const colAttr = geometry.attributes.color.array;
+            const isCombinedMode = hands.length > 0 && hands[0].mode === MODE_FULL_LOVE;
+
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const idx = i * 3;
+                if (hands.length === 0) {
+                    posAttr[idx] += randomDrift[idx] * 2; posAttr[idx + 1] += randomDrift[idx + 1] * 2; posAttr[idx + 2] += randomDrift[idx + 2];
+                    if (Math.abs(posAttr[idx]) > 180) posAttr[idx] *= -0.9;
+                    colAttr[idx] = 0.5 + 0.5 * Math.sin(time + colorOffsets[i]); colAttr[idx + 1] = 0.5 + 0.5 * Math.sin(time + colorOffsets[i] + 2); colAttr[idx + 2] = 0.5 + 0.5 * Math.sin(time + colorOffsets[i] + 4);
+                } else if (isCombinedMode) {
+                    if (textPointsFull.length > 0) {
+                        const t = textPointsFull[i % textPointsFull.length];
+                        posAttr[idx] += (t.x - posAttr[idx]) * 0.15; posAttr[idx + 1] += (t.y - posAttr[idx + 1]) * 0.15; posAttr[idx + 2] += (t.z - posAttr[idx + 2]) * 0.15;
+                        const grad = (t.x + 50) / 100; colAttr[idx] = 1; colAttr[idx + 1] = 0.2; colAttr[idx + 2] = 0.5 + grad * 0.5;
+                    }
+                } else {
+                    const handIdx = i % hands.length;
+                    const hand = hands[handIdx];
+                    let tx, ty, tz, cr, cg, cb;
+                    if (handIdx === 0) { cr = 0; cg = 1; cb = 1; } else { cr = 1; cg = 0; cb = 1; }
+                    if (hand.mode === MODE_LOVE) {
+                        if (textPointsSmall.length > 0) {
+                            const t = textPointsSmall[i % textPointsSmall.length]; tx = hand.x + t.x * 0.5; ty = hand.y + t.y * 0.5; tz = hand.z; cr = 1; cg = 0.2; cb = 0.5;
+                        }
+                    } else if (hand.mode === MODE_DOMAIN) {
+                        const r = 25, u = (i * 0.1) + time * 3, v = (i * 0.05); tx = hand.x + r * Math.sin(v) * Math.cos(u); ty = hand.y + r * Math.sin(v) * Math.sin(u); tz = hand.z + r * Math.cos(v); if (handIdx === 0) { cr = 0; cg = 0; cb = 1; } else { cr = 1; cg = 0.5; cb = 0; }
+                    } else if (hand.mode === MODE_BEAM) {
+                        tx = hand.x + (Math.random() - 0.5) * 5; ty = hand.y + (Math.random() - 0.5) * 5; tz = hand.z + (Math.random() - 0.5) * 80; cr = 0.5 + 0.5 * Math.sin(time * 10 + i); cg = 0.5 + 0.5 * Math.sin(time * 10 + i + 2); cb = 0.5 + 0.5 * Math.sin(time * 10 + i + 4);
+                    } else {
+                        const ang = i * 0.1 + time * 4, r = 18 + Math.sin(i) * 5; tx = hand.x + Math.cos(ang) * r; ty = hand.y + Math.sin(ang) * r; tz = hand.z + (Math.random() - 0.5) * 20;
+                    }
+                    const speed = 0.1;
+                    posAttr[idx] += (tx - posAttr[idx]) * speed; posAttr[idx + 1] += (ty - posAttr[idx + 1]) * speed; posAttr[idx + 2] += (tz - posAttr[idx + 2]) * speed;
+                    colAttr[idx] += (cr - colAttr[idx]) * 0.1; colAttr[idx + 1] += (cg - colAttr[idx + 1]) * 0.1; colAttr[idx + 2] += (cb - colAttr[idx + 2]) * 0.1;
+                }
+            }
+            geometry.attributes.position.needsUpdate = true;
+            geometry.attributes.color.needsUpdate = true;
+            renderer.render(scene, camera);
+        }
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+    </script>
+</body>
+
+</html>
